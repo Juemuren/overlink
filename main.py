@@ -23,6 +23,7 @@ jieba.setLogLevel(logging.ERROR)
 
 SEARCH_URL = "https://zh.wiktionary.org/w/index.php?search="
 DEFAULT_TEXT = "你好，世界！"
+CSV_LINE_END = "\n"
 
 
 class OutputFormat(StrEnum):
@@ -45,23 +46,24 @@ def tokenize(text: str) -> list[tuple[str, int, int]]:
 
 
 def entry_url(word: str) -> str:
-    return f"{SEARCH_URL}{quote(word)}"
+    return f"{SEARCH_URL}{quote(word, safe='')}"
 
 
-def token_rows(text: str) -> list[Token]:
+def collect_tokens(text: str) -> list[Token]:
     return [
         Token(word=word, start=start, end=end, url=entry_url(word))
         for word, start, end in tokenize(text)
     ]
 
 
+# 渲染器统一返回不含尾换行的文本，由 main 的 print 补齐换行。
 def render_markdown(text: str) -> str:
-    return "".join(f"[{row.word}]({row.url})" for row in token_rows(text))
+    return "".join(f"[{row.word}]({row.url})" for row in collect_tokens(text))
 
 
 def render_json(text: str) -> str:
     return json.dumps(
-        [asdict(row) for row in token_rows(text)], ensure_ascii=False, indent=2
+        [asdict(row) for row in collect_tokens(text)], ensure_ascii=False, indent=2
     )
 
 
@@ -70,15 +72,17 @@ def render_csv(text: str) -> str:
     writer = csv.DictWriter(
         buf,
         fieldnames=tuple(field.name for field in fields(Token)),
-        lineterminator="\n",
+        lineterminator=CSV_LINE_END,
     )
     writer.writeheader()
-    writer.writerows(asdict(row) for row in token_rows(text))
-    return buf.getvalue().removesuffix("\n")
+    writer.writerows(asdict(row) for row in collect_tokens(text))
+    return buf.getvalue().removesuffix(CSV_LINE_END)
 
 
 def render_tokens(text: str) -> str:
-    return "\n".join(f"{row.word}\t{row.start}\t{row.end}" for row in token_rows(text))
+    return "\n".join(
+        f"{row.word}\t{row.start}\t{row.end}" for row in collect_tokens(text)
+    )
 
 
 def render(text: str, fmt: OutputFormat) -> str:
@@ -97,7 +101,7 @@ def render(text: str, fmt: OutputFormat) -> str:
 
 @dataclass(frozen=True, slots=True)
 class Args:
-    text: tuple[str, ...]
+    text: str | None
     output_format: OutputFormat
 
 
@@ -107,8 +111,8 @@ def parse_args(argv: Sequence[str] | None = None) -> Args:
     )
     parser.add_argument(
         "text",
-        nargs="*",
-        help=f"要处理的文本；缺省时读取标准输入，若标准输入为空则为【{DEFAULT_TEXT}】",
+        nargs="?",
+        help=f"要处理的文本；缺省时读取标准输入，无输入时为【{DEFAULT_TEXT}】",
     )
     parser.add_argument(
         "-f",
@@ -121,20 +125,20 @@ def parse_args(argv: Sequence[str] | None = None) -> Args:
 
     ns = parser.parse_args(argv)
     return Args(
-        text=tuple(str(part) for part in ns.text),
+        text=str(ns.text) if ns.text is not None else None,
         output_format=OutputFormat(ns.format),
     )
 
 
 def main() -> None:
     args = parse_args()
-    if args.text:
-        text = " ".join(args.text)
+    if args.text is not None:
+        text = args.text
     elif not sys.stdin.isatty():
-        text = sys.stdin.read().strip()
+        text = sys.stdin.read().rstrip("\r\n")
     else:
-        text = ""
-    print(render(text or DEFAULT_TEXT, args.output_format))
+        text = DEFAULT_TEXT
+    print(render(text, args.output_format))
 
 
 if __name__ == "__main__":

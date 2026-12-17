@@ -5,6 +5,7 @@ import logging
 from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass, fields
 from enum import StrEnum
+from importlib.metadata import PackageNotFoundError, version
 from typing import assert_never
 from urllib.parse import quote
 
@@ -21,10 +22,20 @@ PAGE_URL = "https://zh.wiktionary.org/wiki/"
 API_URL = "https://zh.wiktionary.org/w/api.php"
 DEFAULT_TEXT = "你好，世界！"
 CSV_LINE_END = "\n"
-USER_AGENT = "overlink/0.1.0 (https://github.com/overlink)"
 REQUEST_TIMEOUT = 5.0
 # MediaWiki 普通用户单次 action=query 最多查询 50 个标题
 MAX_TITLES_PER_REQUEST = 50
+
+
+def _default_user_agent() -> str:
+    try:
+        app_version = version("overlink")
+    except PackageNotFoundError:
+        app_version = "0.0.0"
+    return f"overlink/{app_version}"
+
+
+USER_AGENT = _default_user_agent()
 
 
 class OutputFormat(StrEnum):
@@ -99,7 +110,9 @@ def _query_batch(client: httpx.Client, titles: Sequence[str]) -> dict[str, str |
 
 
 def find_existing_pages(
-    words: Iterable[str], *, client: httpx.Client | None = None
+    words: Iterable[str],
+    *,
+    client: httpx.Client | None = None,
 ) -> dict[str, str | None]:
     """查询每个词在维基词典中是否已有页面；存在时返回规范化后的标题。"""
     unique = list(dict.fromkeys(words))
@@ -158,7 +171,10 @@ def collect_tokens(
 
 # 渲染器统一返回不含尾换行的文本，由 cli 的 print 补齐换行。
 def render_markdown(
-    text: str, *, check_pages: bool = False, client: httpx.Client | None = None
+    text: str,
+    *,
+    check_pages: bool = False,
+    client: httpx.Client | None = None,
 ) -> str:
     return "".join(
         f"[{row.word}]({row.url})"
@@ -167,7 +183,10 @@ def render_markdown(
 
 
 def render_json(
-    text: str, *, check_pages: bool = False, client: httpx.Client | None = None
+    text: str,
+    *,
+    check_pages: bool = False,
+    client: httpx.Client | None = None,
 ) -> str:
     return json.dumps(
         [
@@ -180,7 +199,10 @@ def render_json(
 
 
 def render_csv(
-    text: str, *, check_pages: bool = False, client: httpx.Client | None = None
+    text: str,
+    *,
+    check_pages: bool = False,
+    client: httpx.Client | None = None,
 ) -> str:
     buf = io.StringIO()
     writer = csv.DictWriter(

@@ -1,16 +1,7 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.13"
-# dependencies = ["jieba"]
-# ///
-
-import argparse
 import csv
 import io
 import json
 import logging
-import sys
-from collections.abc import Sequence
 from dataclasses import asdict, dataclass, fields
 from enum import StrEnum
 from typing import assert_never
@@ -56,7 +47,7 @@ def collect_tokens(text: str) -> list[Token]:
     ]
 
 
-# 渲染器统一返回不含尾换行的文本，由 main 的 print 补齐换行。
+# 渲染器统一返回不含尾换行的文本，由 cli 的 print 补齐换行。
 def render_markdown(text: str) -> str:
     return "".join(f"[{row.word}]({row.url})" for row in collect_tokens(text))
 
@@ -97,49 +88,3 @@ def render(text: str, fmt: OutputFormat) -> str:
             return render_tokens(text)
         case _:
             assert_never(fmt)
-
-
-@dataclass(frozen=True, slots=True)
-class Args:
-    text: str | None
-    output_format: OutputFormat
-
-
-def parse_args(argv: Sequence[str] | None = None) -> Args:
-    parser = argparse.ArgumentParser(
-        description="将文本中的每个词链接到中文维基词典",
-    )
-    parser.add_argument(
-        "text",
-        nargs="?",
-        help=f"要处理的文本；缺省时读取标准输入，无输入时为【{DEFAULT_TEXT}】",
-    )
-    parser.add_argument(
-        "-f",
-        "--format",
-        type=OutputFormat,
-        choices=list(OutputFormat),
-        default=OutputFormat.MARKDOWN,
-        help="输出格式（默认 markdown）",
-    )
-
-    ns = parser.parse_args(argv)
-    return Args(
-        text=str(ns.text) if ns.text is not None else None,
-        output_format=OutputFormat(ns.format),
-    )
-
-
-def main() -> None:
-    args = parse_args()
-    if args.text is not None:
-        text = args.text
-    elif not sys.stdin.isatty():
-        text = sys.stdin.read().rstrip("\r\n")
-    else:
-        text = DEFAULT_TEXT
-    print(render(text, args.output_format))
-
-
-if __name__ == "__main__":
-    main()

@@ -1,8 +1,16 @@
 # overlink
 
-将文本中的每个词链接到[中文维基词典](https://zh.wiktionary.org/)的搜索页。
+将文本中的每个词链接到[中文维基词典](https://zh.wiktionary.org/)。
 
-使用 [jieba](https://github.com/fxsjy/jieba) 分词，支持 Markdown、JSON、CSV 和纯分词列表四种输出格式。
+## 功能
+
+- 支持 Markdown、JSON、CSV 和纯分词列表四种输出格式。详见 [参数 `--format`](#参数)
+- 默认链接到维基词典的搜索页，也可以直接链接到维基词典已存在的页面。详见 [参数 `--check-page`](#参数)
+
+## 依赖
+
+- 使用 [jieba](https://github.com/fxsjy/jieba) 分词
+- 使用 [httpx](https://www.python-httpx.org/) 调用维基词典 API
 
 ## 安装
 
@@ -37,6 +45,7 @@ uv run python -m overlink "你好，世界！"
 
 - `text` 要处理的文本（可选）。缺省时读取标准输入，标准输入也为空时使用默认文本 `你好，世界！`
 - `-f / --format` 输出格式：`markdown`（默认）、`json`、`csv`、`tokens`
+- `-c / --check-page` 启用页面检测（默认关闭）。先通过维基词典 API 检测每个词是否已有页面，存在时直链 `/wiki/<标题>`，否则使用搜索页。查询失败或超时时自动回退到搜索页。`tokens` 格式不含 URL，不受此选项影响
 
 ### 输出格式
 
@@ -46,7 +55,7 @@ uv run python -m overlink "你好，世界！"
 
 #### markdown
 
-每个词渲染为指向中文维基词典搜索页的 Markdown 链接：
+每个词渲染为指向中文维基词典的 Markdown 链接：
 
 ```markdown
 [你好](https://zh.wiktionary.org/w/index.php?search=%E4%BD%A0%E5%A5%BD)[，](https://zh.wiktionary.org/w/index.php?search=%EF%BC%8C)[世界](https://zh.wiktionary.org/w/index.php?search=%E4%B8%96%E7%95%8C)[！](https://zh.wiktionary.org/w/index.php?search=%EF%BC%81)
@@ -127,7 +136,7 @@ uv run ty check
 
 ```
 src/overlink/
-  core.py        # 分词、URL 构造与各格式渲染（纯函数）
+  core.py        # 分词、URL 构造、页面检测与各格式渲染
   cli.py         # 命令行参数解析与入口
   __main__.py    # `python -m overlink` 入口
 tests/

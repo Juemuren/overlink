@@ -24,6 +24,16 @@ def test_parse_args_positional_text_and_format() -> None:
     )
 
 
+def test_parse_args_check_page_flag() -> None:
+    assert parse_args(["-c", "你好"]) == Args(
+        text="你好", output_format=OutputFormat.MARKDOWN, check_pages=True
+    )
+    assert parse_args(["--check-page", "你好", "-f", "json"]) == Args(
+        text="你好", output_format=OutputFormat.JSON, check_pages=True
+    )
+    assert parse_args(["你好"]).check_pages is False
+
+
 def test_parse_args_rejects_unknown_format() -> None:
     with pytest.raises(SystemExit):
         parse_args(["-f", "xml"])

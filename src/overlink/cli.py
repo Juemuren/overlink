@@ -10,6 +10,7 @@ from .core import DEFAULT_TEXT, OutputFormat, render
 class Args:
     text: str | None
     output_format: OutputFormat
+    check_pages: bool = False
 
 
 def parse_args(argv: Sequence[str] | None = None) -> Args:
@@ -29,11 +30,19 @@ def parse_args(argv: Sequence[str] | None = None) -> Args:
         default=OutputFormat.MARKDOWN,
         help="输出格式（默认 markdown）",
     )
+    parser.add_argument(
+        "-c",
+        "--check-page",
+        action="store_true",
+        dest="check_pages",
+        help="先检测维基词典是否已存在对应页面，存在时直链页面，否则使用搜索页（默认关闭）",
+    )
 
     ns = parser.parse_args(argv)
     return Args(
         text=str(ns.text) if ns.text is not None else None,
         output_format=OutputFormat(ns.format),
+        check_pages=bool(ns.check_pages),
     )
 
 
@@ -45,4 +54,4 @@ def main() -> None:
         text = sys.stdin.read().rstrip("\r\n")
     else:
         text = DEFAULT_TEXT
-    print(render(text, args.output_format))
+    print(render(text, args.output_format, check_pages=args.check_pages))

@@ -1,10 +1,15 @@
 from .core import (
+    API_URL,
     DEFAULT_TEXT,
+    PAGE_URL,
     SEARCH_URL,
     OutputFormat,
     Token,
+    build_urls,
     collect_tokens,
     entry_url,
+    find_existing_pages,
+    page_url,
     render,
     render_csv,
     render_json,
@@ -14,12 +19,17 @@ from .core import (
 )
 
 __all__ = [
+    "API_URL",
     "DEFAULT_TEXT",
+    "PAGE_URL",
     "SEARCH_URL",
     "OutputFormat",
     "Token",
+    "build_urls",
     "collect_tokens",
     "entry_url",
+    "find_existing_pages",
+    "page_url",
     "render",
     "render_csv",
     "render_json",
